@@ -72,7 +72,8 @@ stop_instances
 documents_ok=true
 if ids=$(LC_ALL=C flatpak documents --columns=id); then
     while IFS= read -r id; do
-        [ -n "$id" ] || continue
+        # Flatpak 1.17+ 在没有文档时向 stdout 打印这句提示，而不是输出空列表
+        case "$id" in ""|"No documents found") continue ;; esac
         flatpak document-unexport --doc-id -- "$id" < /dev/null || documents_ok=false
     done <<EOF
 $ids

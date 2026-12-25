@@ -242,6 +242,9 @@ want 'document-unexport --doc-id -- doc1'
 # No documents is success; a portal error is partial cleanup, not success.
 : > "$LOG"; FAKE_DOC_IDS='' sh "$root/cleanup.sh" > /dev/null < /dev/null
 ! grep -q '^document-unexport' "$LOG" || { echo 'FAIL: empty document ID unexported'; fail=1; }
+# Flatpak 1.17+ prints a notice on stdout instead of an empty listing.
+: > "$LOG"; FAKE_DOC_IDS='No documents found' sh "$root/cleanup.sh" > /dev/null 2>&1 < /dev/null || { echo 'FAIL: empty document listing reported failure'; fail=1; }
+! grep -q '^document-unexport' "$LOG" || { echo 'FAIL: empty-listing notice unexported'; fail=1; }
 for failure in 'documents --columns=id' doc1; do
     touch "$HOME/.var/app/local-data"; : > "$LOG"
     if out=$(FAKE_FAIL_ON="$failure" FAKE_DOC_IDS=$'doc1\ndoc2' sh "$root/cleanup.sh" 2>&1 < /dev/null); then
