@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>harden-flatpak · 用两个小脚本加固你的 Flatpak</title>
-<meta name="description" content="harden-flatpak：两个极简、可审计的脚本。lockdown.sh 默认拒绝 Flatpak 权限，cleanup.sh 一键清理应用数据。">
+<title>harden-flatpak · 用三个小脚本加固你的 Flatpak</title>
+<meta name="description" content="harden-flatpak：三个极简、可审计的脚本。lockdown.sh 默认拒绝 Flatpak 权限，cleanup.sh 一键清理应用数据，list-overrides.sh 列出 override。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="mask-icon" href="favicon.svg" color="#00696a">
 <meta name="theme-color" content="#00696a">
@@ -366,7 +366,7 @@
           <span class="chip"><svg class="i"><use href="#i-search"/></svg>可一眼审计</span>
         </div>
         <h1>让 Flatpak 权限<br>从<em>默认拒绝</em>开始</h1>
-        <p class="lead">两个极简脚本。<code>lockdown.sh</code> 将 Flatpak 配置为默认拒绝几乎所有权限，<code>cleanup.sh</code> 一键清除应用残留数据。需要什么权限，再由你明确授予。</p>
+        <p class="lead">三个极简脚本。<code>lockdown.sh</code> 将 Flatpak 配置为默认拒绝几乎所有权限，<code>cleanup.sh</code> 一键清除应用残留数据，<code>list-overrides.sh</code> 列出所有 override。需要什么权限，再由你明确授予。</p>
         <div class="cta">
           <a class="btn btn-filled" href="#start"><svg class="i"><use href="#i-code"/></svg>快速开始</a>
           <a class="btn btn-tonal" href="#demo"><svg class="i"><use href="#i-shield"/></svg>看看效果</a>
@@ -388,7 +388,7 @@
   <!-- STATS -->
   <div class="wrap rv">
     <div class="stats">
-      <div class="stat"><b>2</b><span>个脚本，足够小，便于审计</span></div>
+      <div class="stat"><b>3</b><span>个脚本，足够小，便于审计</span></div>
       <div class="stat"><b>0</b><span>次确认弹窗 —— 运行即确认</span></div>
       <div class="stat"><b>User</b><span>仅用户级 override，不碰系统</span></div>
       <div class="stat"><b>GPLv3</b><span>自由软件，自由修改与分发</span></div>
@@ -484,7 +484,7 @@
       <div class="rv">
         <div class="eyebrow"><svg class="i" style="width:18px;height:18px"><use href="#i-code"/></svg>快速开始</div>
         <h2 class="title">三步完成加固</h2>
-        <p class="lead">两个脚本刻意保持很小，建议在运行前先通读一遍。</p>
+        <p class="lead">三个脚本刻意保持很小，建议在运行前先通读一遍。</p>
       </div>
       <div class="steps">
         <div class="step rv">
@@ -536,7 +536,7 @@
         </details>
         <details>
           <summary>针对单个应用的 override 优先于全局设置<svg class="i"><use href="#i-expand"/></svg></summary>
-          <div class="body">你之前用 Flatseal 等方式授予单个应用的权限，在运行 <code>lockdown.sh</code> 之后依然有效。请用 <code>ls ~/.local/share/flatpak/overrides</code> 检查。</div>
+          <div class="body">你之前用 Flatseal 等方式授予单个应用的权限，在运行 <code>lockdown.sh</code> 之后依然有效。请用 <code>bash list-overrides.sh</code> 检查。</div>
         </details>
         <details>
           <summary>Portal 的授权决定不会被清理<svg class="i"><use href="#i-expand"/></svg></summary>
@@ -559,7 +559,7 @@
     <div class="wrap rv">
       <div class="band">
         <h2>小脚本，大边界</h2>
-        <p>读完两个脚本只需几分钟。给你的 Flatpak 一个更克制的起点，然后只放行真正需要的权限。</p>
+        <p>读完三个脚本只需几分钟。给你的 Flatpak 一个更克制的起点，然后只放行真正需要的权限。</p>
         <div class="cta">
           <a class="btn btn-filled" href="https://github.com/lingyicute/harden-flatpak" target="_blank" rel="noopener"><svg class="i"><use href="#i-code"/></svg>前往 GitHub</a>
           <a class="btn btn-outlined" href="https://github.com/lingyicute/harden-flatpak/blob/main/docs/flatseal-grants.md" target="_blank" rel="noopener">Flatseal 授权说明</a>
@@ -744,10 +744,8 @@
       ['ok','✔ 清理完毕']
     ],
     undo:[
-      ['p','$ flatpak override --user --show'],
-      ['dm','# 查看当前用户级 override'],
-      ['p','$ ls ~/.local/share/flatpak/overrides'],
-      ['dm','# 检查是否有按应用的 override（含按应用写入的系统总线拒绝）'],
+      ['p','$ bash list-overrides.sh'],
+      ['dm','# 列出用户级与系统级 override（含按应用写入的系统总线拒绝）'],
       ['p','$ flatpak override --user --reset'],
       ['p','$ flatpak override --user --reset com.github.tchx84.Flatseal'],
       ['dm','# 如需一并撤销某个应用的按应用 override：flatpak override --user --reset <APP_ID>'],
