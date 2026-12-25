@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs lockdown.sh and cleanup.sh against a fake `flatpak`. Touches nothing real.
+# Runs the scripts against a fake `flatpak`. Touches nothing real.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -279,6 +279,23 @@ ln -s "$tmp/relocated-data" "$HOME/.var/app"; sh "$root/cleanup.sh" > /dev/null 
 rm "$HOME/.var/app"; ln -s "$HOME" "$HOME/.var/app"; : > "$LOG"
 ! sh "$root/cleanup.sh" > /dev/null 2>&1 < /dev/null || { echo 'FAIL: unsafe app data root accepted'; fail=1; }
 [ ! -s "$LOG" ] || { echo 'FAIL: cleanup started before checking its data root'; fail=1; }
+
+# list-overrides prints user then system override files verbatim, without calling flatpak
+mkdir -p "$tmp/user/overrides/.lockdown.tmp" "$tmp/sys/overrides"
+echo 'user-global' > "$tmp/user/overrides/global"
+echo 'staged' > "$tmp/user/overrides/.lockdown.tmp/global"
+echo 'system-app' > "$tmp/sys/overrides/org.b.App"
+: > "$LOG"; out=$(FLATPAK_USER_DIR="$tmp/user" FLATPAK_SYSTEM_DIR="$tmp/sys" bash "$root/list-overrides.sh")
+[ "$out" = "========== $tmp/user/overrides/global ==========
+user-global
+
+========== $tmp/sys/overrides/org.b.App ==========
+system-app" ] || { echo 'FAIL: wrong override listing'; fail=1; }
+[ ! -s "$LOG" ] || { echo 'FAIL: listing called flatpak'; fail=1; }
+out=$(FLATPAK_SYSTEM_DIR="$tmp/none" bash "$root/list-overrides.sh")
+grep -qxF "========== $HOME/.local/share/flatpak/overrides/global ==========" <<< "$out" || { echo 'FAIL: default user overrides not listed'; fail=1; }
+out=$(FLATPAK_USER_DIR="$tmp/none" FLATPAK_SYSTEM_DIR="$tmp/none" bash "$root/list-overrides.sh")
+[ "$out" = '没有任何 override。' ] || { echo 'FAIL: empty listing not reported'; fail=1; }
 
 [ $fail = 0 ] && echo "all tests passed"
 exit $fail
