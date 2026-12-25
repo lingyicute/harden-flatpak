@@ -20,7 +20,7 @@ flatpak documents --columns=all || echo "(无法连接文档门户或当前无�
 
 echo ""
 echo ">>> ~/.var/app 目录内容"
-ls -la "$app_data_dir" || echo "目录不存在"
+ls -laH "$app_data_dir" || echo "目录不存在"
 
 # Portal 授权（通知、位置、麦克风等）既不在 override 里也不在 ~/.var/app 里，
 # 而是在 ~/.local/share/flatpak/db/（xdg-permission-store）。本脚本未实施删除，
@@ -138,7 +138,7 @@ flatpak documents --columns=all || echo "(无法连接文档门户或当前无�
 
 echo ""
 echo ">>> ~/.var/app 目录内容"
-ls -la "$app_data_dir" || echo "目录不存在"
+ls -laH "$app_data_dir" || echo "目录不存在"
 echo "================================="
 echo ""
 
