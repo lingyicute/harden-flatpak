@@ -226,6 +226,16 @@ done
 ! grep -q '^override .*com\.github\.tchx84\.Flatseal' "$LOG" || { echo 'FAIL: absent Flatseal got an override'; fail=1; }
 grep -qxF com.github.tchx84.Flatseal <<< "$out" || { echo 'FAIL: leftover Flatseal override not listed'; fail=1; }
 
+# older than 1.18 warns but still locks down
+for v in 1.16.0 1.17.9 1.18.0 1.20.0; do
+    : > "$LOG"; err=$(FAKE_FLATPAK_VERSION=$v bash "$root/lockdown.sh" 2>&1 > /dev/null)
+    want_global '--nofilesystem=host:reset'
+    case $v in
+        1.16.*|1.17.*) [[ "$err" == *'may be missing security fixes'* ]] || { echo "FAIL: no warning for flatpak $v"; fail=1; } ;;
+        *) [[ "$err" != *'may be missing security fixes'* ]] || { echo "FAIL: warning for flatpak $v"; fail=1; } ;;
+    esac
+done
+
 # cleanup must refuse to delete data if an instance is still running
 : > "$LOG"; ! FAKE_STUCK_PS=1 bash "$root/cleanup.sh" > /dev/null 2>&1 < /dev/null || { echo "FAIL: stuck instance ignored"; fail=1; }
 [ -f "$HOME/.var/app/org.a.App/data/x" ] || { echo "FAIL: data deleted while instance running"; fail=1; }

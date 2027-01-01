@@ -16,7 +16,7 @@ All three scripts are deliberately tiny so that they can be audited at a glance.
 >
 > Scripts never ask for confirmation: running the script is the confirmation. `cleanup.sh` deletes data immediately. If document listing or unexport fails, local cleanup still runs, but the script reports partial completion and exits nonzero.
 
-`lockdown.sh` requires Flatpak 1.16 or later. An incomplete inventory or a subsystem policy containing GKeyFile escapes stops the run before overrides are changed.
+`lockdown.sh` requires Flatpak 1.16 or later, and warns below 1.18 that security fixes may be missing. An incomplete inventory or a subsystem policy containing GKeyFile escapes stops the run before overrides are changed.
 
 ## What `lockdown.sh` does
 

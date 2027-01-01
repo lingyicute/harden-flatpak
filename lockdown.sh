@@ -25,6 +25,9 @@ if ! ver_ge "${kFlatpakVersion}" "${kMinFlatpak}"; then
     echo "error: flatpak ${kFlatpakVersion:-unknown} is too old, need >= ${kMinFlatpak}; nothing was changed." >&2
     exit 1
 fi
+if ! ver_ge "${kFlatpakVersion}" 1.18.0; then
+    echo "warning: flatpak ${kFlatpakVersion} is older than 1.18 and may be missing security fixes." >&2
+fi
 if ver_ge "${kFlatpakVersion}" 1.17.0; then kFilesystemPermissions+=("host-root"); fi   # 1.16 rejects host-root
 echo "This will configure flatpak to automatically reject most permissions, including the Wayland socket and the Dri device."
 echo "If Flatseal is installed, this will also grant it certain permissions to allow it to operate and make reconfiguring much easier."
