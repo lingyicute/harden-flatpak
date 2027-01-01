@@ -26,10 +26,11 @@ All three scripts are deliberately tiny so that they can be audited at a glance.
 - Denies a static list of session D-Bus names, including the concrete portal backends (`org.freedesktop.impl.portal.desktop.*`, `...Secret`, `...PermissionStore`) and the Flatpak/systemd escape names. The static list of system bus names is denied per app, only for installed apps that already declare a system bus policy: one global `--system-no-talk-name` entry would make Flatpak start a system bus proxy for every app.
 - Reads the manifest and the merged permissions (`flatpak info --show-metadata` and `--show-permissions`) of the apps installed right now, in every installation, and denies the session/system bus names and subsystem policies they declare. For system installations it also reads the global and per-app system overrides, so an earlier user deny cannot hide a lower-layer grant on a re-run.
 - If Flatseal is installed (in any installation), re-grants only what it needs to work (see [docs/flatseal-grants.md](docs/flatseal-grants.md)). Otherwise nothing is granted; re-run after installing it. An override left by an earlier run is not removed, but is listed at the end.
+- On [secureblue](https://secureblue.dev) (`/etc/os-release` mentions `secureblue`), finally runs `ujust harden-flatpak` to restore the hardened_malloc preload that replacing the global override removed. **This loosens the policy:** all apps get `--filesystem=host-os:ro` (read-only host `/usr`) and the `LD_PRELOAD` and `ELECTRON_OZONE_PLATFORM_HINT` variables.
 
 `--no-talk-name=foo.*` is **not** a glob in Flatpak. It only cancels an entry that is literally named `foo.*`. So the static list can never be complete; re-run `lockdown.sh` after installing apps.
 
-To undo: `flatpak override --user --reset` and `flatpak override --user --reset com.github.tchx84.Flatseal` (plus `flatpak override --user --reset APP_ID` for any app that received per-app system-bus denies, listed at the end of the run). To inspect: `bash list-overrides.sh`.
+To undo: `flatpak override --user --reset` and `flatpak override --user --reset com.github.tchx84.Flatseal` (plus `flatpak override --user --reset APP_ID` for any app that received per-app system-bus denies, listed at the end of the run). On secureblue, run `ujust harden-flatpak` again after resetting the global override. To inspect: `bash list-overrides.sh`.
 
 ## Limits of Flatpak under a high-threat model
 

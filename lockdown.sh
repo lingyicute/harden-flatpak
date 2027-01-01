@@ -245,3 +245,10 @@ echo ""
     printf '%s\n' "${remaining:-none}"
 
     echo "Lockdown complete!"
+
+# The global override was rebuilt above, which drops secureblue's hardened_malloc preload.
+# LOCKDOWN_OS_RELEASE exists for tests/test.sh.
+if grep -q secureblue "${LOCKDOWN_OS_RELEASE:-/etc/os-release}" 2>/dev/null; then
+    echo "-- secureblue detected: running ujust harden-flatpak (grants host-os:ro to all apps) --"
+    ujust harden-flatpak
+fi

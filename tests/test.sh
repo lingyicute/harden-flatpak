@@ -6,6 +6,8 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 # Never inspect or write overrides in an installation inherited from the caller.
 unset FLATPAK_USER_DIR XDG_DATA_HOME
 export HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/run" LOG="$tmp/calls.log" CLEANUP_SHM_DIR="$tmp/shm"
+# Never detect the host distribution: a secureblue host must not change the results.
+export LOCKDOWN_OS_RELEASE="$tmp/os-release"
 mkdir -p "$HOME/.var/app/org.a.App/data/locked" "$XDG_RUNTIME_DIR/app/org.a.App/locked" "$XDG_RUNTIME_DIR/.flatpak/org.a.App/tmp/locked" "$XDG_RUNTIME_DIR/.flatpak/org.a.App/xdg-run" "$tmp/bin"
 touch "$HOME/.var/app/org.a.App/data/x" "$HOME/.var/app/org.a.App/data/locked/z" "$XDG_RUNTIME_DIR/app/org.a.App/y" "$XDG_RUNTIME_DIR/app/org.a.App/locked/w" "$XDG_RUNTIME_DIR/.flatpak/org.a.App/.ref" "$XDG_RUNTIME_DIR/.flatpak/org.a.App/tmp/locked/t" "$XDG_RUNTIME_DIR/.flatpak/org.a.App/xdg-run/s"
 mkdir -p "$tmp/shm/flatpak-org.a.App-AbCdEf/locked" "$tmp/shm/other-dir" "$tmp/shm-target"; touch "$tmp/shm/flatpak-org.a.App-AbCdEf/v" "$tmp/shm/flatpak-org.a.App-AbCdEf/locked/u" "$tmp/shm/other-dir/keep" "$tmp/shm-target/keep"; ln -s "$tmp/shm-target" "$tmp/shm/flatpak-link"
@@ -60,7 +62,8 @@ documents) [[ "${2:-}" == "--columns=id" ]] && printf '%s\n' "${FAKE_DOC_IDS-doc
 esac
 exit 0
 EOS
-chmod +x "$tmp/bin/flatpak"; export PATH="$tmp/bin:$PATH"
+printf '#!/bin/bash\necho "ujust $*" >> "$LOG"\nexit "${FAKE_UJUST_STATUS:-0}"\n' > "$tmp/bin/ujust"
+chmod +x "$tmp/bin/flatpak" "$tmp/bin/ujust"; export PATH="$tmp/bin:$PATH"
 
 fail=0
 want() { grep -qxF -- "$1" "$LOG" || { echo "FAIL: missing: $1"; fail=1; }; }
@@ -235,6 +238,18 @@ for v in 1.16.0 1.17.9 1.18.0 1.20.0; do
         *) [[ "$err" != *'may be missing security fixes'* ]] || { echo "FAIL: warning for flatpak $v"; fail=1; } ;;
     esac
 done
+
+# ujust harden-flatpak runs last, and only on secureblue
+echo 'ID=fedora' > "$LOCKDOWN_OS_RELEASE"
+: > "$LOG"; bash "$root/lockdown.sh" > /dev/null
+! grep -q '^ujust' "$LOG" || { echo 'FAIL: ujust ran outside secureblue'; fail=1; }
+echo 'ID="secureblue"' > "$LOCKDOWN_OS_RELEASE"
+: > "$LOG"; bash "$root/lockdown.sh" > /dev/null
+[ "$(tail -n1 "$LOG")" = 'ujust harden-flatpak' ] || { echo 'FAIL: ujust harden-flatpak not run last'; fail=1; }
+: > "$LOG"; ! FAKE_UJUST_STATUS=1 bash "$root/lockdown.sh" > /dev/null 2>&1 || { echo 'FAIL: failed ujust ignored'; fail=1; }
+: > "$LOG"; ! FAKE_FAIL_ON='--nodevice=dri' bash "$root/lockdown.sh" > /dev/null 2>&1 || { echo 'FAIL: failed deny ignored'; fail=1; }
+! grep -q '^ujust' "$LOG" || { echo 'FAIL: ujust ran after a failed lockdown'; fail=1; }
+rm -f "$LOCKDOWN_OS_RELEASE"
 
 # cleanup must refuse to delete data if an instance is still running
 : > "$LOG"; ! FAKE_STUCK_PS=1 bash "$root/cleanup.sh" > /dev/null 2>&1 < /dev/null || { echo "FAIL: stuck instance ignored"; fail=1; }
