@@ -374,6 +374,17 @@ printf '[Context]\n\nsockets=wayland;\n[Context]\nfilesystems=home;\n' > "$u/ove
 out=$(list)
 [[ "$out" != *'不折叠'* && "$out" == *$'[Context]\n\nsockets=wayland;\n[Context]\nfilesystems=home;'* ]] || {
     echo 'FAIL: non-global override without lockdown entries was altered or warned'; fail=1; }
+rm -f "$u/overrides/org.d.App"
+
+# a file with control/invisible bytes in its name is never folded even if its contents are a complete sysbus set
+(
+    eval "$(grep '^kKnownSystemBusNames=' "$root/lockdown.sh")"
+    printf '[System Bus Policy]\n'
+    printf '%s=none\n' "${kKnownSystemBusNames[@]}"
+) > "$u/overrides/"$'org.e\nvil\033'
+out=$(list)
+[[ "$out" == *'⚠'* && "$out" != *'✔'* ]] || {
+    echo 'FAIL: file with escaped name was folded or lacked warning'; fail=1; }
 
 [ $fail = 0 ] && echo "all tests passed"
 exit $fail

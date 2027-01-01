@@ -164,14 +164,15 @@ fold_file() {
 }
 
 show() { # 参数：文件、是否为用户级
-    local file=$1 text name status=0
-    [ -r "$file" ] || { echo "错误：无法读取 $(safe "$file")" >&2; exit 1; }
-    echo "${bold}========== $(safe "$file") ==========${reset}"
+    local file=$1 text safe_file name status=0 name_status=0
+    safe_file=$(printf '%s' "$file" | sanitize 1) || name_status=$?
+    [ "$name_status" = 0 ] || [ "$name_status" = 3 ] || exit "$name_status"
+    [ -r "$file" ] || { echo "错误：无法读取 $safe_file" >&2; exit 1; }
+    echo "${bold}========== $safe_file ==========${reset}"
     text=$(sanitize < "$file") || status=$?
-    if [ "$status" = 3 ]; then
+    [ "$status" = 0 ] || [ "$status" = 3 ] || exit "$status"
+    if [ "$status" = 3 ] || [ "$name_status" = 3 ]; then
         echo "${red}⚠ 文件含控制字符、不可见字符或非法 UTF-8，已转义为 <XX>；请人工检查。${reset}"
-    elif [ "$status" != 0 ]; then
-        exit "$status"
     elif [ "$fold" = true ] && [ "$2" = true ]; then
         name=${file##*/}
         local folded
