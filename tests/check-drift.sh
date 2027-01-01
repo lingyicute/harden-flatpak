@@ -31,13 +31,13 @@ if ! command -v flatpak > /dev/null; then
     exit 0
 fi
 
-# 用真实 flatpak 在临时目录里运行 lockdown.sh（视作没有已安装应用），
+# 用真实 flatpak 在临时目录里运行 lockdown.sh（只视作已安装 Flatseal 且无额外清单策略），
 # 结果应当被完全折叠：数组之外的拒绝项或授权发生偏移时会有残留。
 real=$(command -v flatpak)
 mkdir "$tmp/bin"
-printf '#!/bin/sh\n[ "$1" = list ] && exit 0\nexec "%s" "$@"\n' "$real" > "$tmp/bin/flatpak"
+printf '#!/bin/sh\ncase "$1" in\nlist) printf '\''user\\tcom.github.tchx84.Flatseal/x86_64/stable\\n'\''; exit 0 ;;\ninfo) exit 0 ;;\nesac\nexec "%s" "$@"\n' "$real" > "$tmp/bin/flatpak"
 chmod +x "$tmp/bin/flatpak"
-export PATH="$tmp/bin:$PATH" FLATPAK_USER_DIR="$tmp/user" FLATPAK_SYSTEM_DIR="$tmp/system"
+export PATH="$tmp/bin:$PATH" FLATPAK_USER_DIR="$tmp/user" FLATPAK_SYSTEM_DIR="$tmp/system" LOCKDOWN_OS_RELEASE="$tmp/os-release"
 bash "$root/lockdown.sh" > /dev/null
 out=$(bash "$root/list-overrides.sh")
 residue=$(grep -v -e '^========== ' -e '^✔ ' -e '^$' <<< "$out" || true)
