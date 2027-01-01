@@ -331,5 +331,13 @@ grep -qxF "========== $HOME/.local/share/flatpak/overrides/global ==========" <<
 out=$(FLATPAK_USER_DIR="$tmp/none" FLATPAK_SYSTEM_DIR="$tmp/none" bash "$root/list-overrides.sh")
 [ "$out" = '没有任何 override。' ] || { echo 'FAIL: empty listing not reported'; fail=1; }
 
+# list-overrides escapes control, bidi and invalid bytes in contents and file names; other UTF-8 stays
+u="$tmp/esc"; mkdir -p "$u/overrides"
+printf '[Environment]\nA=\033[2J\r\302\233\342\200\256\377\000中文\n' > "$u/overrides/"$'org.e\nvil\033'
+out=$(FLATPAK_USER_DIR="$u" FLATPAK_SYSTEM_DIR="$tmp/none" bash "$root/list-overrides.sh")
+grep -qxF 'A=<1B>[2J<0D><C2><9B><E2><80><AE><FF><00>中文' <<< "$out" || { echo 'FAIL: contents not escaped'; fail=1; }
+grep -qF 'org.e<0A>vil<1B> ==========' <<< "$out" || { echo 'FAIL: file name not escaped'; fail=1; }
+[[ "$out" != *$'\033'* ]] || { echo 'FAIL: escape byte reached output'; fail=1; }
+
 [ $fail = 0 ] && echo "all tests passed"
 exit $fail
