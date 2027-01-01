@@ -114,7 +114,8 @@ fold_file() {
             s[n] = sec; k[n] = key
             if (!((sec, key) in keys)) next
             if (index(val, "\\")) bad = 1
-            count = split(val, v, ";")
+            if (sec ~ / Bus Policy$/) { count = 1; v[1] = val }
+            else count = split(val, v, ";")
             for (i = 1; i <= count; i++) {
                 if (v[i] == "") continue
                 if ((sec, key, v[i]) in group) { if (!found[sec, key, v[i]]++) have[group[sec, key, v[i]]]++ }
@@ -143,7 +144,8 @@ fold_file() {
                 if (line[r] ~ /^\[/) { header = line[r]; continue }
                 out = line[r]
                 if (r in k) {
-                    count = split(substr(out, length(k[r]) + 2), v, ";")
+                    if (s[r] ~ / Bus Policy$/) { count = 1; v[1] = substr(out, length(k[r]) + 2) }
+                    else count = split(substr(out, length(k[r]) + 2), v, ";")
                     rest = ""; dropped = 0
                     for (i = 1; i <= count; i++) {
                         if (v[i] == "") continue

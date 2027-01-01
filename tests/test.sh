@@ -362,7 +362,8 @@ baseline > "$g"
 ! folded || { echo 'FAIL: folded without host-root on 1.17'; fail=1; }
 FAKE_FLATPAK_VERSION=1.16.0 folded || { echo 'FAIL: 1.16 baseline not folded'; fail=1; }
 for edit in 's/!wayland;/wayland;/' 's/!wayland;//' 's/!wayland;/!wayland;wayland;/' 's/;!~\/.ssh;/;!~\/.ssh;~\/.ssh:ro;/' \
-    's/^hidden-devices=all;/&\n[Context]\nsockets=wayland;/' 's/^shared=.*/&\n shared=network;/' 's/^org.gnome.Shell=none/org.gnome.Shell=talk/'; do
+    's/^hidden-devices=all;/&\n[Context]\nsockets=wayland;/' 's/^shared=.*/&\n shared=network;/' \
+    's/^org.gnome.Shell=none/org.gnome.Shell=talk/' 's/^org.gnome.Shell=none/org.gnome.Shell=none;/' 's/^org.gnome.Shell=none/org.gnome.Shell=none;talk/'; do
     baseline '!host-root;' | sed "$edit" > "$g"
     ! folded || { echo "FAIL: folded after: $edit"; fail=1; }
 done
