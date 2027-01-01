@@ -110,7 +110,7 @@ fold_file() {
         /^\[[^][]+\]$/ { sec = substr($0, 2, length($0) - 2); if (seen[sec]++) bad = 1; next }
         {
             eq = index($0, "="); key = substr($0, 1, eq - 1); val = substr($0, eq + 1)
-            if (sec == "" || eq < 2 || key ~ /^[ \t]|[ \t]$/ || dup[sec, key]++) { bad = 1; next }
+            if (sec == "" || eq < 2 || key ~ /^[ \t]|[ \t]$/ || val ~ /^[ \t]|[ \t]$/ || dup[sec, key]++) { bad = 1; next }
             s[n] = sec; k[n] = key
             if (!((sec, key) in keys)) next
             if (index(val, "\\")) bad = 1
