@@ -47,6 +47,8 @@ To undo: `flatpak override --user --reset` and `flatpak override --user --reset 
 
 `bash tests/test.sh` runs the scripts against a fake `flatpak` and checks their commands and output. It touches nothing real. It also checks that `host-root` is only sent on flatpak >= 1.17, that a too-old flatpak changes nothing, and that a failing deny aborts before any grant.
 
+`list-overrides.sh` carries a copy of the arrays in `lockdown.sh`. `bash tests/check-drift.sh` fails if they differ; with a real `flatpak` installed it also checks, in a temporary installation, that the output of `lockdown.sh` folds completely. GitHub Actions runs both scripts on every push and pull request.
+
 ## 🗂️ License
 
 harden-flatpak is released under the GNU General Public License v3.0 (GPLv3).

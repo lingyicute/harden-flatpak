@@ -1,0 +1,24 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # lockdown.sh 需要 flatpak >= 1.16；sid 覆盖 1.17+ 的 host-root。
+        debian: [trixie, sid]
+    container: debian:${{ matrix.debian }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install -y --no-install-recommends flatpak
+      - name: Check list-overrides.sh against lockdown.sh
+        run: REQUIRE_FLATPAK=1 bash tests/check-drift.sh
+      - run: bash tests/test.sh
