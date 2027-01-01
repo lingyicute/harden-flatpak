@@ -1,6 +1,6 @@
 # Why Flatseal gets exactly these grants
 
-`lockdown.sh` re-grants Flatseal (`com.github.tchx84.Flatseal`) only:
+`lockdown.sh` re-grants Flatseal (`com.github.tchx84.Flatseal`), only if it is installed:
 
 ```bash
 kFlatsealSocketAccess=("wayland")

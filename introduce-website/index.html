@@ -434,7 +434,7 @@
         <article class="card c-f rv" style="background:var(--sc-low);display:grid;gap:20px;align-items:center" id="flatseal">
           <div>
             <h3>为 Flatseal 保留最小可用权限</h3>
-            <p style="max-width:70ch">锁定之后，你仍然需要一个图形界面来按应用精细授权。脚本只重新授予 Flatseal 正常工作所需的最少权限，详见仓库中的 <code>docs/flatseal-grants.md</code>。</p>
+            <p style="max-width:70ch">锁定之后，你仍然需要一个图形界面来按应用精细授权。仅当已安装 Flatseal 时，脚本才重新授予其正常工作所需的最少权限，详见仓库中的 <code>docs/flatseal-grants.md</code>。</p>
           </div>
         </article>
       </div>
@@ -730,7 +730,7 @@
       ['','→ 屏蔽已存在的凭据与逃逸目录：~/.ssh ~/.gnupg ~/.password-store …'],
       ['','→ 拒绝静态会话 D-Bus 名单与 portal 后端；系统总线名称按应用逐个拒绝'],
       ['','→ 读取各安装位置已安装应用的清单与合并权限 (flatpak info --show-metadata / --show-permissions)'],
-      ['','→ 为 Flatseal 重新授予最小权限'],
+      ['','→ 若已安装 Flatseal，为其重新授予最小权限'],
       ['ok','✔ 完成。安装新应用后请重新运行 lockdown.sh']
     ],
     clean:[

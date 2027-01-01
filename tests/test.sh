@@ -24,7 +24,7 @@ case "$1" in
 list) [[ -z "${FAKE_EMPTY_LIST:-}" ]] || exit 0
       [[ -z "${FAKE_BAD_ROW:-}" ]] || { printf 'user\n'; exit 0; }
       printf 'user\torg.a.App/x86_64/stable\nsystem\torg.a.App/x86_64/stable\nsystem (extra)\torg.b.App/x86_64/stable\n'
-      [[ -z "${FAKE_LIST_FLATSEAL:-}" ]] || printf 'user\tcom.github.tchx84.Flatseal/x86_64/stable\n' ;;
+      [[ -n "${FAKE_NO_FLATSEAL:-}" ]] || printf 'user\tcom.github.tchx84.Flatseal/x86_64/stable\n' ;;
 info)
   if [[ "$*" == *--show-metadata* ]]; then printf '[Application]\r\nname=org.a.App\r\n[Session Bus Policy] \r\norg.m.Meta=talk\r\norg.c.Crlf = talk\r\norg.n.None = none\r\n'
   else
@@ -175,7 +175,7 @@ grep -qxF org.c.App <<< "$out" || { echo "FAIL: per-app override not listed"; fa
 
 # user-granted system bus names in per-app overrides survive re-runs; Flatseal denies are written with its grants
 printf '[System Bus Policy]\r\norg.bluez = talk\r\norg.freedesktop.PackageKit=none\n' > "$HOME/.local/share/flatpak/overrides/org.a.App"
-: > "$LOG"; FAKE_LIST_FLATSEAL=1 bash "$root/lockdown.sh" > /dev/null
+: > "$LOG"; bash "$root/lockdown.sh" > /dev/null
 deny_app org.a.App '--system-no-talk-name=org.bluez'
 want_app org.a.App '--system-no-talk-name=org.freedesktop.PackageKit'
 want_app org.a.App '--system-no-talk-name=org.z.W'
@@ -220,6 +220,11 @@ done
 # Do not silently translate an escaped keyfile element into two different policies.
 : > "$LOG"; ! FAKE_ESCAPED_POLICY=1 bash "$root/lockdown.sh" > /dev/null 2>&1 || { echo 'FAIL: unsupported escaped policy accepted'; fail=1; }
 ! grep -q '^override --user ' "$LOG" || { echo 'FAIL: escaped policy changed overrides'; fail=1; }
+
+# without Flatseal nothing is granted to it, and an override from an earlier run stays visible
+: > "$LOG"; out=$(FAKE_NO_FLATSEAL=1 bash "$root/lockdown.sh")
+! grep -q '^override .*com\.github\.tchx84\.Flatseal' "$LOG" || { echo 'FAIL: absent Flatseal got an override'; fail=1; }
+grep -qxF com.github.tchx84.Flatseal <<< "$out" || { echo 'FAIL: leftover Flatseal override not listed'; fail=1; }
 
 # cleanup must refuse to delete data if an instance is still running
 : > "$LOG"; ! FAKE_STUCK_PS=1 bash "$root/cleanup.sh" > /dev/null 2>&1 < /dev/null || { echo "FAIL: stuck instance ignored"; fail=1; }

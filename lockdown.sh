@@ -27,13 +27,14 @@ if ! ver_ge "${kFlatpakVersion}" "${kMinFlatpak}"; then
 fi
 if ver_ge "${kFlatpakVersion}" 1.17.0; then kFilesystemPermissions+=("host-root"); fi   # 1.16 rejects host-root
 echo "This will configure flatpak to automatically reject most permissions, including the Wayland socket and the Dri device."
-echo "This will also grant Flatseal access to certain permissions to allow them to operate and make reconfiguring much easier."
+echo "If Flatseal is installed, this will also grant it certain permissions to allow it to operate and make reconfiguring much easier."
 echo "NOTE: This will break just about all Flatpaks by default, it is ON YOU to configure them to work with this configuration."
 echo ""
     # Inspect installed apps before modifying any overrides so a failing list/info leaves existing overrides intact.
     overrides_dir="${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/flatpak}/overrides"
     global_flags=""
     declare -A app_system_flags=()
+    flatseal_installed=""
     # Read every installation separately: the same ref can exist in user and system, and
     # 'flatpak info' without a selector only sees the user one. --show-metadata is the raw
     # manifest, --show-permissions is the merge with all overrides and hides names an override
@@ -45,6 +46,7 @@ echo ""
             echo "error: incomplete Flatpak ref in installation list; nothing was changed." >&2
             exit 1
         fi
+        if [ "${ref%%/*}" = com.github.tchx84.Flatseal ]; then flatseal_installed=1; fi
         case "${inst}" in
             user) sel=(--user) ;;
             system) sel=(--system) ;;
@@ -208,28 +210,35 @@ echo ""
         done < <(printf '%s\n' "${!app_system_flags[@]}" | sort)
     fi
 
-    echo "-- Granting Flatseal Access --"
-    flatseal_args=("${flatseal_system_args[@]}")
-    if [ "${#flatseal_system_args[@]}" -gt 0 ]; then
-        echo "	Rejecting system bus names for com.github.tchx84.Flatseal..."
+    # An override left by an earlier run is not touched; it is listed below instead.
+    listed=(! -name global)
+    if [ -n "${flatseal_installed}" ]; then
+        echo "-- Granting Flatseal Access --"
+        flatseal_args=("${flatseal_system_args[@]}")
+        if [ "${#flatseal_system_args[@]}" -gt 0 ]; then
+            echo "	Rejecting system bus names for com.github.tchx84.Flatseal..."
+        fi
+        for i in "${kFlatsealSocketAccess[@]}"; do
+            echo "	Granting socket ${i}..."
+            flatseal_args+=("--socket=${i}")
+        done
+        for i in "${kFlatsealFilesystemAccess[@]}"; do
+            echo "	Granting filesystem ${i}..."
+            flatseal_args+=("--filesystem=${i}")
+        done
+        for i in "${kFlatsealNameAccess[@]}"; do
+            echo "	Granting ${i}..."
+            flatseal_args+=("--talk-name=${i}")
+        done
+        replace_override com.github.tchx84.Flatseal "${flatseal_args[@]}" com.github.tchx84.Flatseal
+        listed+=(! -name com.github.tchx84.Flatseal)
+    else
+        echo "-- Flatseal is not installed, not granting it anything --"
     fi
-    for i in "${kFlatsealSocketAccess[@]}"; do
-        echo "	Granting socket ${i}..."
-        flatseal_args+=("--socket=${i}")
-    done
-    for i in "${kFlatsealFilesystemAccess[@]}"; do
-        echo "	Granting filesystem ${i}..."
-        flatseal_args+=("--filesystem=${i}")
-    done
-    for i in "${kFlatsealNameAccess[@]}"; do
-        echo "	Granting ${i}..."
-        flatseal_args+=("--talk-name=${i}")
-    done
-    replace_override com.github.tchx84.Flatseal "${flatseal_args[@]}" com.github.tchx84.Flatseal
 
     echo "-- Per-app Overrides (these still win over everything above; inspect: flatpak override --user --show APP_ID) --"
     echo "Note: apps that got the system bus denies above are listed too."
-    remaining=$(find -H "${overrides_dir}" -mindepth 1 -maxdepth 1 ! -name global ! -name com.github.tchx84.Flatseal -printf '%f\n' | sort)
+    remaining=$(find -H "${overrides_dir}" -mindepth 1 -maxdepth 1 "${listed[@]}" -printf '%f\n' | sort)
     printf '%s\n' "${remaining:-none}"
 
     echo "Lockdown complete!"
