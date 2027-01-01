@@ -367,5 +367,12 @@ for edit in 's/!wayland;/wayland;/' 's/!wayland;//' 's/!wayland;/!wayland;waylan
     ! folded || { echo "FAIL: folded after: $edit"; fail=1; }
 done
 
+# non-global overrides without a complete lockdown group stay verbatim (even with blank lines or duplicate sections)
+rm -f "$g"
+printf '[Context]\n\nsockets=wayland;\n[Context]\nfilesystems=home;\n' > "$u/overrides/org.d.App"
+out=$(list)
+[[ "$out" != *'不折叠'* && "$out" == *$'[Context]\n\nsockets=wayland;\n[Context]\nfilesystems=home;'* ]] || {
+    echo 'FAIL: non-global override without lockdown entries was altered or warned'; fail=1; }
+
 [ $fail = 0 ] && echo "all tests passed"
 exit $fail

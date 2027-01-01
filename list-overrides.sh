@@ -123,11 +123,11 @@ fold_file() {
         }
         END {
             root = "Context" SUBSEP "filesystems" SUBSEP "!host-root"
-            if (total["global"] && !found[root]) {
+            if (("global" in total) && !found[root]) {
                 if (old) total["global"]--
                 else if (have["global"] == total["global"] - 1) exit 6
             }
-            for (g in total) if (have[g] == total[g]) complete = 1
+            for (g in total) if (total[g] && have[g] == total[g]) complete = 1
             if (!complete) exit 5
             if (bad) exit 4
             name["global"] = "lockdown 默认拒绝基线"
