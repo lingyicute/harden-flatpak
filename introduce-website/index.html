@@ -748,6 +748,7 @@
       ['p','$ bash list-overrides.sh'],
       ['dm','# 列出用户级与系统级 override（含按应用写入的系统总线拒绝）'],
       ['p','$ flatpak override --user --reset'],
+      ['dm','# secureblue：重置全局 override 后请再运行 ujust harden-flatpak'],
       ['p','$ flatpak override --user --reset com.github.tchx84.Flatseal'],
       ['dm','# 如需一并撤销某个应用的按应用 override：flatpak override --user --reset <APP_ID>'],
       ['ok','✔ 已恢复默认'],
