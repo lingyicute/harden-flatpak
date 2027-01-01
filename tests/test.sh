@@ -339,5 +339,33 @@ grep -qxF 'A=<1B>[2J<0D><C2><9B><E2><80><AE><FF><00>中文' <<< "$out" || { echo
 grep -qF 'org.e<0A>vil<1B> ==========' <<< "$out" || { echo 'FAIL: file name not escaped'; fail=1; }
 [[ "$out" != *$'\033'* ]] || { echo 'FAIL: escape byte reached output'; fail=1; }
 
+# list-overrides folds only a complete, unambiguous lockdown baseline
+u="$tmp/fold"; mkdir -p "$u/overrides"; g="$u/overrides/global"
+baseline() ( # optional argument: extra filesystems entries
+    eval "$(grep '^k[A-Za-z]*=(' "$root/lockdown.sh" | grep -v '^kCommand=')"
+    join() { printf '!%s;' "$@"; }
+    printf '[Context]\nshared=%s\nsockets=%s\ndevices=%s\nfeatures=%s\n' "$(join "${kSharePermissions[@]}")" \
+        "$(join "${kSocketPermissions[@]}")" "$(join "${kDevicePermissions[@]}")" "$(join "${kFeaturePermissions[@]}")"
+    printf 'filesystems=%s%s\n\n[Session Bus Policy]\n' "$(join "${kFilesystemPermissions[@]}" "${kDangerousFilesystemPermissions[@]}")" "${1:-}"
+    printf '%s=none\n' "${kKnownSessionBusNames[@]}"
+    printf '\n[Policy Tracker3]\ndbus:org.freedesktop.Tracker3.Miner.Files=!tracker:Audio;!tracker:Pictures;!tracker:Software;\n'
+    printf '\n[USB Devices]\nhidden-devices=all;\n'
+)
+list() { FLATPAK_USER_DIR="$u" FLATPAK_SYSTEM_DIR="$tmp/none" bash "$root/list-overrides.sh" "$@"; }
+folded() { [[ "$(list)" == *'默认拒绝基线完整'* ]]; }
+baseline '!host-root;xdg-pictures;' > "$g"
+: > "$LOG"; out=$(list)
+[[ "$out" == *'默认拒绝基线完整'*$'\n[Context]\nfilesystems=xdg-pictures;' ]] || { echo 'FAIL: baseline not folded down to the extra grant'; fail=1; }
+[ ! -s "$LOG" ] || { echo 'FAIL: folding called flatpak'; fail=1; }
+[[ "$(list --all)" == *'!wayland;'* ]] || { echo 'FAIL: --all still folded'; fail=1; }
+baseline > "$g"
+! folded || { echo 'FAIL: folded without host-root on 1.17'; fail=1; }
+FAKE_FLATPAK_VERSION=1.16.0 folded || { echo 'FAIL: 1.16 baseline not folded'; fail=1; }
+for edit in 's/!wayland;/wayland;/' 's/!wayland;//' 's/!wayland;/!wayland;wayland;/' 's/;!~\/.ssh;/;!~\/.ssh;~\/.ssh:ro;/' \
+    's/^hidden-devices=all;/&\n[Context]\nsockets=wayland;/' 's/^shared=.*/&\n shared=network;/' 's/^org.gnome.Shell=none/org.gnome.Shell=talk/'; do
+    baseline '!host-root;' | sed "$edit" > "$g"
+    ! folded || { echo "FAIL: folded after: $edit"; fail=1; }
+done
+
 [ $fail = 0 ] && echo "all tests passed"
 exit $fail

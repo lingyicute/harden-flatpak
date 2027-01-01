@@ -5,7 +5,7 @@ Three scripts to harden Flatpak.
 `lockdown.sh` configures Flatpak to reject most permissions by default, which breaks many Flatpaks until you grant back what each app needs, and, if Flatseal is installed, re-grants it the minimum access required to manage those overrides.
 
 ```console
-$ bash list-overrides.sh   # show your overrides and the system-wide ones; read-only
+$ bash list-overrides.sh   # show your overrides and the system-wide ones; read-only (--all: do not fold)
 $ bash lockdown.sh   # default-deny user-level overrides; re-run after installing apps
 $ bash cleanup.sh    # kill Flatpaks, unexport documents, wipe ~/.var/app/*, $XDG_RUNTIME_DIR/app/*, $XDG_RUNTIME_DIR/.flatpak/*/{tmp,xdg-run,dev-shm} and user-owned /dev/shm/flatpak-APP_ID-XXXXXX directories
 ```
@@ -16,7 +16,7 @@ All three scripts are deliberately tiny so that they can be audited at a glance.
 >
 > Scripts never ask for confirmation: running the script is the confirmation. `cleanup.sh` deletes data immediately. If document listing or unexport fails, local cleanup still runs, but the script reports partial completion and exits nonzero.
 
-`list-overrides.sh` prints control characters, bidi and zero-width characters and invalid UTF-8, in file contents or names, as `<XX>` bytes.
+`list-overrides.sh` folds the lockdown entries in your user overrides only when a whole set is present (default-deny baseline, Flatseal grants, system bus denies); everything else stays visible. A file with a revoked or contradicted entry, or an unusual layout, is shown in full. Control characters, bidi and zero-width characters and invalid UTF-8, in file contents or names, are printed as `<XX>` bytes, and such a file is never folded.
 
 `lockdown.sh` requires Flatpak 1.16 or later, and warns below 1.18 that security fixes may be missing. An incomplete inventory or a subsystem policy containing GKeyFile escapes stops the run before overrides are changed.
 
