@@ -361,6 +361,18 @@ baseline '!host-root;xdg-pictures;' > "$g"
 baseline > "$g"
 ! folded || { echo 'FAIL: folded without host-root on 1.17'; fail=1; }
 FAKE_FLATPAK_VERSION=1.16.0 folded || { echo 'FAIL: 1.16 baseline not folded'; fail=1; }
+# ujust harden-flatpak replaces !host-os with host-os:ro: folded on secureblue only, grant still shown
+baseline '!host-root;' | sed 's/!host-os;/host-os:ro;/' > "$g"
+! folded || { echo 'FAIL: host-os:ro folded outside secureblue'; fail=1; }
+echo 'ID="secureblue"' > "$LOCKDOWN_OS_RELEASE"
+out=$(list)
+[[ "$out" == *'默认拒绝基线（secureblue 放开的 host-os:ro 除外）完整'*$'\n[Context]\nfilesystems=host-os:ro;' ]] || {
+    echo 'FAIL: secureblue baseline not folded down to host-os:ro'; fail=1; }
+for edit in 's/host-os:ro;/host-os;/' 's/!wayland;//'; do
+    baseline '!host-root;' | sed -e 's/!host-os;/host-os:ro;/' -e "$edit" > "$g"
+    [[ "$(list)" != *'✔'* ]] || { echo "FAIL: secureblue baseline folded after: $edit"; fail=1; }
+done
+rm -f "$LOCKDOWN_OS_RELEASE"
 for edit in 's/!wayland;/wayland;/' 's/!wayland;//' 's/!wayland;/!wayland;wayland;/' 's/;!~\/.ssh;/;!~\/.ssh;~\/.ssh:ro;/' \
     's/^hidden-devices=all;/&\n[Context]\nsockets=wayland;/' 's/^shared=.*/&\n shared=network;/' 's/^shared=.*/& /' \
     's/^org.gnome.Shell=none/org.gnome.Shell=talk/' 's/^org.gnome.Shell=none/org.gnome.Shell=none;/' 's/^org.gnome.Shell=none/org.gnome.Shell=none;talk/'; do

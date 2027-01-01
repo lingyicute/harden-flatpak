@@ -16,7 +16,7 @@ All three scripts are deliberately tiny so that they can be audited at a glance.
 >
 > Scripts never ask for confirmation: running the script is the confirmation. `cleanup.sh` deletes data immediately. If document listing or unexport fails, local cleanup still runs, but the script reports partial completion and exits nonzero.
 
-`list-overrides.sh` folds the lockdown entries in your user overrides only when a whole set is present (default-deny baseline, Flatseal grants, system bus denies); everything else stays visible. A file with a revoked or contradicted entry, or an unusual layout, is shown in full. Control characters, bidi and zero-width characters and invalid UTF-8, in file contents or names, are printed as `<XX>` bytes, and such a file is never folded.
+`list-overrides.sh` folds the lockdown entries in your user overrides only when a whole set is present (default-deny baseline, Flatseal grants, system bus denies); everything else stays visible. On secureblue the baseline still folds after `ujust harden-flatpak` turns the `host-os` deny into `host-os:ro`, which stays visible. A file with a revoked or contradicted entry, or an unusual layout, is shown in full. Control characters, bidi and zero-width characters and invalid UTF-8, in file contents or names, are printed as `<XX>` bytes, and such a file is never folded.
 
 `lockdown.sh` requires Flatpak 1.16 or later, and warns below 1.18 that security fixes may be missing. An incomplete inventory or a subsystem policy containing GKeyFile escapes stops the run before overrides are changed.
 

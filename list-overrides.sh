@@ -91,8 +91,9 @@ expected() {
 # 参数：期望条目、override 文件（不含需转义的字节）。只去掉完整分组里的条目，其余原样输出。
 # 没有完整分组时返回 5；有完整分组但写法不规范或同一权限另有设置时返回 4；
 # 默认拒绝基线只缺 host-root 时返回 6（flatpak 1.16 不支持它，参数 3 为 1 时不要求）。
+# secureblue 的 ujust harden-flatpak 把 !host-os 换成 host-os:ro：基线仍可折叠，该授权保留显示。
 fold_file() {
-    LC_ALL=C awk -F '\t' -v on="$green" -v off="$reset" -v old="${3:-0}" '
+    LC_ALL=C awk -F '\t' -v on="$green" -v off="$reset" -v old="${3:-0}" -v sb="$secureblue" '
         function base(v) {
             sub(/^!/, "", v)
             if (v ~ /^if:/) { split(v, part, ":"); v = part[2] }
@@ -119,10 +120,12 @@ fold_file() {
             for (i = 1; i <= count; i++) {
                 if (v[i] == "") continue
                 if ((sec, key, v[i]) in group) { if (!found[sec, key, v[i]]++) have[group[sec, key, v[i]]]++ }
+                else if (sb && sec == "Context" && key == "filesystems" && v[i] == "host-os:ro" && ("global" in total)) hostos = 1
                 else if ((sec, key, base(v[i])) in bases) bad = 1
             }
         }
         END {
+            if (hostos) total["global"]--
             root = "Context" SUBSEP "filesystems" SUBSEP "!host-root"
             if (("global" in total) && !found[root]) {
                 if (old) total["global"]--
@@ -134,6 +137,7 @@ fold_file() {
             name["global"] = "lockdown 默认拒绝基线"
             name["flatseal"] = "lockdown 授予 Flatseal 的访问（wayland、flatpak 目录、PermissionStore）"
             name["sysbus"] = "lockdown 系统总线拒绝清单"
+            if (hostos) name["global"] = name["global"] "（secureblue 放开的 host-os:ro 除外）"
             split("global flatseal sysbus", order, " ")
             for (i = 1; i <= 3; i++) {
                 g = order[i]
@@ -193,6 +197,10 @@ show() { # 参数：文件、是否为用户级
     fi
     printf '%s\n\n' "$text"
 }
+
+# 与 lockdown.sh 的判断一致；LOCKDOWN_OS_RELEASE 供 tests/test.sh 使用。
+secureblue=0
+if grep -q secureblue "${LOCKDOWN_OS_RELEASE:-/etc/os-release}" 2>/dev/null; then secureblue=1; fi
 
 user_dir="${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/flatpak}"
 system_dir="${FLATPAK_SYSTEM_DIR:-/var/lib/flatpak}"
